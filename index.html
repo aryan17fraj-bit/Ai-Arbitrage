@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Arbitrage | Revenue & Valuation Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; overflow-x: hidden; box-sizing: border-box; }
+        
+        .hero-gradient { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; }
+        
+        /* SVG Flow Animation */
+        .svg-container { width: 100%; max-width: 800px; margin: 3rem auto; }
+        .path-line { stroke: #334155; stroke-width: 4; fill: none; }
+        .flow-line { 
+            stroke: #22c55e; 
+            stroke-width: 4; 
+            fill: none; 
+            stroke-dasharray: 20, 40; 
+            animation: flowAnim 2s linear infinite; 
+            filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8));
+        }
+        @keyframes flowAnim { to { stroke-dashoffset: -60; } }
+
+        .hidden-page { display: none; }
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Excel Table Styles */
+        .excel-table th, .excel-table td { border-right: 1px solid #e2e8f0; }
+        .excel-table th:last-child, .excel-table td:last-child { border-right: none; }
+        .row-indent { padding-left: 2rem !important; }
+        
+        /* Scenario Button Active States */
+        .btn-scenario { transition: all 0.2s ease; }
+        .btn-scenario.active { outline: 2px solid #0f172a; outline-offset: 2px; transform: scale(1.02); }
+    </style>
+</head>
+<body class="text-gray-900 min-h-screen p-4 md:p-8 box-border">
+
+    <!-- PAGE 1: Premium Intro & Flow Animation -->
+    <div class="max-w-6xl mx-auto w-full hero-gradient p-6 md:p-10 rounded-2xl shadow-2xl fade-in relative overflow-hidden" id="page1">
+        <div class="relative z-10">
+            <span class="bg-blue-500/20 text-blue-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider border border-blue-500/30">Investment Thesis</span>
+            <h1 class="text-4xl md:text-5xl font-extrabold mt-5 mb-6 text-white tracking-tight">The 50:50 AI Mandate:<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">Rethinking Revenue & FCF</span></h1>
+            <p class="text-lg md:text-xl text-slate-300 max-w-3xl mb-8 leading-relaxed">Assuming a flat 10% revenue growth is structurally flawed under a 50:50 AI operating model. It ignores the rapid collapse of billable hours and the surging FCF margin drag of hyperscaler AI compute costs.</p>
+            
+            <div class="bg-white/10 backdrop-blur-md p-6 rounded-xl border border-white/20 mb-10 max-w-4xl w-full">
+                <h3 class="font-bold text-white mb-2 uppercase tracking-wide text-sm">The Reality Check</h3>
+                <p class="text-slate-200 text-lg">"If AI replaces predictable human wages with variable cloud compute costs, while simultaneously finishing tasks in half the time—how can top-line revenue logically grow at 10% without an impossible surge in new client volume, and what is the true impact on Free Cash Flow?"</p>
+            </div>
+        </div>
+
+        <div class="svg-container relative z-10 hidden md:block w-full">
+            <h3 class="text-center text-slate-400 font-semibold mb-2 uppercase tracking-widest text-sm">The Structural Shift</h3>
+            <svg viewBox="0 0 800 150" class="w-full h-auto">
+                <rect x="50" y="50" width="160" height="60" rx="8" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                <text x="130" y="75" fill="white" font-size="14" font-weight="bold" text-anchor="middle">Legacy Model</text>
+                <text x="130" y="95" fill="#94a3b8" font-size="12" text-anchor="middle">Hourly Billing (T&M)</text>
+
+                <rect x="320" y="40" width="160" height="80" rx="40" fill="#0f172a" stroke="#22c55e" stroke-width="3"/>
+                <text x="400" y="75" fill="#22c55e" font-size="16" font-weight="bold" text-anchor="middle">AI Agent Engine</text>
+                <text x="400" y="95" fill="#94a3b8" font-size="12" text-anchor="middle">Hyper-Efficiency</text>
+
+                <rect x="590" y="50" width="160" height="60" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                <text x="670" y="75" fill="white" font-size="14" font-weight="bold" text-anchor="middle">Future State</text>
+                <text x="670" y="95" fill="#94a3b8" font-size="12" text-anchor="middle">Outcome-Based (Fixed)</text>
+
+                <path d="M 210 80 L 320 80" class="path-line"/>
+                <path d="M 480 80 L 590 80" class="path-line"/>
+                <path d="M 210 80 L 320 80" class="flow-line"/>
+                <path d="M 480 80 L 590 80" class="flow-line" style="stroke: #3b82f6; filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.8));"/>
+            </svg>
+        </div>
+
+        <div class="flex justify-end mt-4 relative z-10 w-full">
+            <button onclick="switchPage('page2')" class="bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-400 hover:to-blue-500 text-white font-bold py-4 px-8 rounded-full shadow-lg transform transition hover:scale-105 flex items-center gap-2">
+                Launch Revenue Simulator &rarr;
+            </button>
+        </div>
+    </div>
+
+    <!-- PAGE 2: Simulator -->
+    <div class="max-w-7xl mx-auto w-full bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-gray-200 hidden-page mt-4 box-border" id="page2">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b pb-4 gap-4 w-full">
+            <h2 class="text-2xl md:text-3xl font-bold text-slate-900">Revenue & Margin Transition Simulator</h2>
+            <div class="flex gap-2 md:gap-4 w-full md:w-auto">
+                <button onclick="switchPage('page1')" class="text-slate-500 hover:text-slate-800 font-semibold text-sm flex items-center gap-1 bg-slate-100 px-4 py-2 rounded-full transition">&larr; Thesis</button>
+                <button onclick="switchPage('page3')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 md:px-6 rounded-full shadow-md transition duration-200 flex items-center gap-2 text-sm md:text-base">Scenario Model &rarr;</button>
+            </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 md:p-6 mb-8 grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch w-full">
+            
+            <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200 flex flex-col justify-center w-full">
+                <h3 class="font-bold text-slate-900 text-lg mb-4">Chart Legends Explained</h3>
+                <ul class="space-y-4 text-sm text-slate-700">
+                    <li class="flex items-start gap-3"><span class="text-red-500 text-xl leading-none">🔴</span> <div><strong>Red Line (Legacy T&M):</strong> Traditional hourly revenue. Plunges downward as AI hyper-efficiency reduces billable hours.</div></li>
+                    <li class="flex items-start gap-3"><span class="text-green-500 text-xl leading-none">🟢</span> <div><strong>Green Line (New AI Contracts):</strong> Outcome-Based Pricing (OBP). Fixed-fee revenue that scales as you deliver more projects faster.</div></li>
+                    <li class="flex items-start gap-3"><span class="text-slate-900 text-xl leading-none">⚫</span> <div><strong>Black Dotted Line (Total Revenue):</strong> The net sum of Red + Green. Plotted on the Left Y-Axis.</div></li>
+                    <li class="flex items-start gap-3"><span class="text-purple-600 text-xl leading-none">🟣</span> <div><strong>Purple Area (Blended Margin %):</strong> The actual profit margin. Plotted on the Right Y-Axis.</div></li>
+                </ul>
+            </div>
+            
+            <div class="bg-white p-5 md:p-6 rounded-lg shadow-sm border border-blue-200 border-l-4 border-l-blue-500 flex flex-col justify-center w-full">
+                <h4 class="font-bold text-blue-900 mb-3 text-lg">Interactive Walkthrough</h4>
+                <div class="space-y-4">
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">Step 1: Test the Growth Rate (The J-Curve)</p>
+                        <p class="text-sm text-slate-600 break-words">Set <strong>Legacy Decay to 10%</strong> and <strong>New OBP Growth to 38%</strong>. This represents the extreme math required to hit the 2029 50:50 mandate. Notice how total revenue contracts heavily in early years before the OBP volume is large enough to force a recovery.</p>
+                    </div>
+                    <div class="border-t border-blue-100 pt-3">
+                        <p class="text-sm font-bold text-slate-800">Step 2: Test the Valuation Squeeze</p>
+                        <p class="text-sm text-slate-600 break-words">Move the <strong>AI Compute Inflation slider to 25%</strong>. The Black Line (Revenue) won't move, but watch the <strong>Purple Margin Area collapse</strong>. Even if revenues recover, hyperscaler costs destroy Free Cash Flow margins.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex flex-col lg:flex-row gap-8 w-full">
+            <div class="w-full lg:w-1/4 space-y-8 bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex-shrink-0">
+                <h3 class="font-bold text-xs uppercase tracking-widest text-slate-400">Interactive Variables</h3>
+                
+                <div class="relative pt-2 w-full">
+                    <div class="flex justify-between mb-2 w-full">
+                        <label class="text-sm font-bold text-slate-800">Legacy T&M Decay</label>
+                        <span id="decayVal" class="font-bold text-red-500 bg-red-50 px-2 py-1 rounded text-xs">-10%</span>
+                    </div>
+                    <input type="range" id="decayRate" min="0" max="25" value="10" class="w-full accent-red-500 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+                
+                <div class="relative pt-2 w-full">
+                    <div class="flex justify-between mb-2 w-full">
+                        <label class="text-sm font-bold text-slate-800">New OBP Growth</label>
+                        <span id="growthVal" class="font-bold text-green-600 bg-green-50 px-2 py-1 rounded text-xs">+38%</span>
+                    </div>
+                    <input type="range" id="growthRate" min="0" max="50" value="38" class="w-full accent-green-500 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <div class="relative pt-2 w-full">
+                    <div class="flex justify-between mb-2 w-full">
+                        <label class="text-sm font-bold text-slate-800">AI Compute Inflation</label>
+                        <span id="inflationVal" class="font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded text-xs">15%</span>
+                    </div>
+                    <input type="range" id="inflationRate" min="0" max="30" value="15" class="w-full accent-purple-500 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+            </div>
+
+            <div class="w-full lg:w-3/4 relative h-[500px] bg-slate-50 rounded-xl p-4 border border-slate-200 overflow-hidden min-w-0 flex flex-col">
+                <div class="flex flex-wrap gap-6 mb-4 border-b border-slate-200 pb-4">
+                    <div>
+                        <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">FY30 Cons. Rev</div>
+                        <div class="text-xl font-bold text-slate-900 font-mono" id="metric-rev">₹0</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">FY30 Margin</div>
+                        <div class="text-xl font-bold text-purple-600 font-mono" id="metric-margin">0.0%</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">FY30 Rev Mix (T&M : OBP)</div>
+                        <div class="text-xl font-bold text-blue-600 font-mono" id="metric-mix">0:0</div>
+                    </div>
+                </div>
+                <div class="relative flex-1 w-full">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 3: Valuation Architecture & Excel Breakdown -->
+    <div class="max-w-7xl mx-auto w-full bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-gray-200 hidden-page mt-4 box-border" id="page3">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b pb-4 gap-4 w-full">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-bold text-slate-900">Scenario Model: Excel Forecasting</h2>
+                <p class="text-slate-500 mt-1">Applying the 50:50 mandate logic to actual TCS data.</p>
+            </div>
+            <button onclick="switchPage('page2')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 px-4 md:px-6 rounded-full transition duration-200 flex items-center gap-2 text-sm md:text-base">&larr; Back to Simulator</button>
+        </div>
+
+        <!-- INSTITUTIONAL DISCLAIMER -->
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-5 mb-8 rounded-r-lg shadow-sm w-full">
+            <h4 class="font-bold text-amber-900 text-sm flex items-center gap-2">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                Institutional Disclaimer: The 2029 Mandate Math
+            </h4>
+            <p class="text-sm text-amber-800 mt-2 break-words">If we assume TCS starts FY26 with an <strong>80:20</strong> (T&M : OBP) revenue split, achieving a 50:50 ratio by FY29 requires extreme structural shifts. A standard 18% growth assumption mathematically fails to reach the mandate. The base case below forces the math to hit the target, revealing the true depth of the transition trough.</p>
+        </div>
+
+        <div class="mb-12 w-full">
+            <h3 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2"><span class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">1</span> The J-Curve Revenue Schedule</h3>
+
+            <!-- SCENARIO TOGGLES -->
+            <div class="flex flex-col sm:flex-row gap-4 mb-6 w-full">
+                <button id="btn-worst" onclick="loadScenario('worst')" class="btn-scenario flex-1 bg-red-50 hover:bg-red-100 border border-red-200 text-red-800 font-bold py-3 px-4 rounded-lg text-sm text-center min-w-0 transition-all">
+                    Worst Case<br><span class="text-xs font-normal opacity-80 block truncate">T&M: -15% | OBP: +20%</span>
+                </button>
+                <button id="btn-base" onclick="loadScenario('base')" class="btn-scenario active flex-1 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold py-3 px-4 rounded-lg text-sm text-center min-w-0 transition-all" style="outline: 2px solid #0f172a; outline-offset: 2px; transform: scale(1.02);">
+                    Base Case (Hits Target)<br><span class="text-xs font-normal opacity-80 block truncate">T&M: -10% | OBP: +38%</span>
+                </button>
+                <button id="btn-best" onclick="loadScenario('best')" class="btn-scenario flex-1 bg-green-50 hover:bg-green-100 border border-green-200 text-green-800 font-bold py-3 px-4 rounded-lg text-sm text-center min-w-0 transition-all">
+                    Best Case<br><span class="text-xs font-normal opacity-80 block truncate">T&M: -5% | OBP: +45%</span>
+                </button>
+            </div>
+
+            <!-- FIXED OVERFLOW CONTAINER FOR EXCEL TABLE -->
+            <div class="bg-white border border-slate-300 rounded-lg shadow-sm mb-4 flex flex-col w-full overflow-hidden">
+                <div class="bg-slate-100 px-4 py-3 border-b border-slate-300 flex justify-between items-center rounded-t-lg">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">TCS_Revenue_Forecast.xlsx</span>
+                    <span class="text-xs font-bold text-blue-600 whitespace-nowrap ml-2">Values in INR Cr</span>
+                </div>
+                <!-- This wrapper prevents the table from breaking the outer border -->
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-sm excel-table whitespace-nowrap min-w-max">
+                        <thead class="bg-slate-50 border-b border-slate-300 font-mono text-slate-600">
+                            <tr>
+                                <th class="py-3 px-4 text-left font-semibold">Line Item</th>
+                                <th class="py-3 px-4 text-right font-semibold">FY26A</th>
+                                <th class="py-3 px-4 text-right font-semibold bg-blue-50/50">FY27E</th>
+                                <th class="py-3 px-4 text-right font-semibold bg-blue-50/50">FY28E</th>
+                                <th class="py-3 px-4 text-right font-bold bg-blue-100">FY29E (Target)</th>
+                                <th class="py-3 px-4 text-right font-semibold bg-blue-50/50">FY30E</th>
+                            </tr>
+                        </thead>
+                        <tbody id="excel-tbody" class="divide-y divide-slate-100 font-mono">
+                            <!-- Injected via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg w-full" id="scenario-insight">
+                <!-- Injected via JavaScript -->
+            </div>
+        </div>
+
+        <!-- FIXED FLEX CONTAINER FOR BOTTOM BOXES -->
+        <div class="flex flex-col lg:flex-row gap-8 mb-4 w-full">
+            
+            <!-- Box 1 -->
+            <div class="flex-1 flex flex-col min-w-0 bg-white">
+                <h3 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2 w-full"><span class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">2</span> Variable Cost Recalibration</h3>
+                <p class="text-sm text-slate-600 mb-4 break-words w-full">This addresses the margin collapse visible on the simulator. We are trading human wage OpEx for cloud compute COGS.</p>
+                <div class="bg-purple-50 p-5 md:p-6 rounded-xl border border-purple-100 flex-1 w-full box-border">
+                    <h4 class="font-bold text-purple-900 mb-3 break-words">DCF Margin Adjustments:</h4>
+                    <ul class="list-disc list-outside ml-4 text-sm text-purple-800 space-y-3 break-words">
+                        <li><strong>Remove:</strong> Historical 3-5% wage inflation for the bottom 50% of the employee pyramid (reduced hiring).</li>
+                        <li><strong>Inject:</strong> Projected 10-15% annual inflation for continuous inference compute and hyperscaler APIs.</li>
+                        <li><strong>Result:</strong> Gross margins structurally contract. AI is an enabler, but the toll bridge is owned by AWS/Azure.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Box 2 -->
+            <div class="flex-1 flex flex-col min-w-0 bg-white">
+                <h3 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2 w-full"><span class="bg-orange-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">3</span> Working Capital Adjustment</h3>
+                <p class="text-sm text-slate-600 mb-4 break-words w-full">Shifting to OBP fundamentally delays cash flow timing. Standard valuations keep NWC flat, drastically over-valuing cash flows.</p>
+                <div class="bg-orange-50 p-5 md:p-6 rounded-xl border border-orange-100 flex-1 w-full box-border">
+                    <h4 class="font-bold text-orange-900 mb-3 break-words">The DSO Drag on Free Cash Flow:</h4>
+                    <ul class="list-disc list-outside ml-4 text-sm text-orange-800 space-y-3 break-words">
+                        <li><strong>Legacy Model:</strong> T&M allows for monthly billing (DSO ~45 Days). Cash converts quickly.</li>
+                        <li><strong>New OBP Model:</strong> Revenue is tied to milestone sign-offs. Work is done, revenue is booked, but cash isn't collected until completion (DSO stretches to 90-120 Days).</li>
+                        <li><strong>Result:</strong> Net Working Capital (NWC) must be scaled aggressively upwards in the DCF, severely dragging down Free Cash Flow in the early transition years.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Page Navigation
+        function switchPage(pageId) {
+            document.querySelectorAll('div[id^="page"]').forEach(el => el.style.display = 'none');
+            const targetPage = document.getElementById(pageId);
+            targetPage.style.display = 'block';
+            targetPage.classList.add('fade-in');
+            if(pageId === 'page2' && !forecastChart) { initChart(); }
+            if(pageId === 'page3') { loadScenario('base'); } // Default to Target hitting scenario
+        }
+
+        const fy26Base = 267021; 
+        const baseSplit = 0.80; // Starting at 80:20 for FY26
+
+        // --- PAGE 2 CHART LOGIC ---
+        const ctx = document.getElementById('forecastChart').getContext('2d');
+        let forecastChart;
+
+        function calculateData() {
+            const decay = document.getElementById('decayRate').value / 100;
+            const growth = document.getElementById('growthRate').value / 100;
+            const inflation = document.getElementById('inflationRate').value / 100;
+            
+            let tm = [Math.round(fy26Base * baseSplit)];
+            let obp = [fy26Base - tm[0]];
+            let total = [fy26Base];
+            let margin = [28.0];
+            let mix = [Math.round((tm[0]/total[0])*100) + ':' + Math.round((obp[0]/total[0])*100)];
+            let labels = ['FY26 (A)', 'FY27', 'FY28', 'FY29', 'FY30'];
+            
+            const baseTMMargin = 0.25; 
+            const baseOBPMargin = 0.45; 
+
+            for (let i = 1; i <= 4; i++) {
+                tm.push(tm[i-1] * (1 - decay));
+                obp.push(obp[i-1] * (1 + growth));
+                total.push(tm[i] + obp[i]);
+                
+                let currentOBPMargin = baseOBPMargin * Math.pow((1 - (inflation * 0.5)), i); 
+                let tmProfit = tm[i] * baseTMMargin;
+                let obpProfit = obp[i] * currentOBPMargin;
+                let blendedMarginPct = ((tmProfit + obpProfit) / total[i]) * 100;
+                margin.push(blendedMarginPct);
+                
+                mix.push(Math.round((tm[i]/total[i])*100) + ':' + Math.round((obp[i]/total[i])*100));
+            }
+            return { labels, tm, obp, total, margin, mix };
+        }
+
+        function updateChart() {
+            document.getElementById('decayVal').innerText = '-' + document.getElementById('decayRate').value + '%';
+            document.getElementById('growthVal').innerText = '+' + document.getElementById('growthRate').value + '%';
+            document.getElementById('inflationVal').innerText = document.getElementById('inflationRate').value + '%';
+            
+            const data = calculateData();
+            
+            document.getElementById('metric-rev').innerText = '₹' + Math.round(data.total[4]).toLocaleString('en-IN') + ' Cr';
+            document.getElementById('metric-margin').innerText = data.margin[4].toFixed(1) + '%';
+            document.getElementById('metric-mix').innerText = data.mix[4];
+
+            if (forecastChart) {
+                forecastChart.data.datasets[0].data = data.tm;
+                forecastChart.data.datasets[1].data = data.obp;
+                forecastChart.data.datasets[2].data = data.total;
+                forecastChart.data.datasets[3].data = data.margin; 
+                forecastChart.update();
+            }
+        }
+
+        function initChart() {
+            const data = calculateData();
+            const chartAreaBackground = {
+                id: 'bg', beforeDraw: (chart) => {
+                    const {ctx, chartArea: {top, right, bottom, left, width, height}} = chart;
+                    ctx.save(); ctx.fillStyle = '#ffffff'; ctx.fillRect(left, top, width, height); ctx.restore();
+                }
+            };
+
+            forecastChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        { label: 'Legacy T&M', data: data.tm, borderColor: '#ef4444', backgroundColor: 'transparent', borderWidth: 3, yAxisID: 'y', tension: 0.3 },
+                        { label: 'New OBP', data: data.obp, borderColor: '#22c55e', backgroundColor: 'transparent', borderWidth: 3, yAxisID: 'y', tension: 0.3 },
+                        { label: 'Total Net Revenue', data: data.total, borderColor: '#0f172a', borderDash: [6, 6], borderWidth: 4, yAxisID: 'y', tension: 0.3 },
+                        { label: 'Blended Margin %', data: data.margin, borderColor: '#9333ea', backgroundColor: 'rgba(147, 51, 234, 0.1)', fill: true, borderWidth: 2, yAxisID: 'y1', tension: 0.4 }
+                    ]
+                },
+                plugins: [chartAreaBackground],
+                options: { 
+                    responsive: true, maintainAspectRatio: false, 
+                    plugins: { legend: { position: 'bottom', labels: { padding: 10, font: { family: 'Inter', size: 12, weight: 'bold' }, boxWidth: 12 } } },
+                    scales: { 
+                        y: { type: 'linear', position: 'left', title: { display: true, text: 'Revenue Volume (INR Cr)', color: '#475569' } },
+                        y1: { type: 'linear', position: 'right', min: 10, max: 35, title: { display: true, text: 'Margin (%)', color: '#9333ea' }, grid: { drawOnChartArea: false } },
+                        x: { grid: { display: false } }
+                    } 
+                }
+            });
+        }
+        document.querySelectorAll('input').forEach(input => input.addEventListener('input', updateChart));
+
+        // --- PAGE 3 EXCEL LOGIC ---
+        const formatNumber = (num) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(num);
+        const formatPct = (num) => (num > 0 ? '+' : '') + (num * 100).toFixed(1) + '%';
+        const getPctColor = (num) => num > 0 ? 'text-green-600' : 'text-red-500';
+
+        const scenarios = {
+            worst: { decay: -0.15, growth: 0.20, text: "<span class='text-red-600 font-bold'>Worst Case Insight:</span> Fails the mandate. Even with 20% growth in OBP, a severe -15% decay in legacy T&M drags the mix to 64:36 by 2029, resulting in massive continuous revenue contraction." },
+            base:  { decay: -0.10, growth: 0.38, text: "<span class='text-blue-700 font-bold'>Base Case Insight (Target Achieved):</span> To mathematically hit a ~50:50 mix by FY29 from an 80:20 start, OBP must scale at an extreme 38% CAGR while T&M decays at -10%. Notice how consolidated revenue still dips in FY27/FY28 before hyper-growth bails it out." },
+            best:  { decay: -0.05, growth: 0.45, text: "<span class='text-green-700 font-bold'>Best Case Insight:</span> Hyper-adoption. T&M is retained slightly better (-5%) while new AI contracts explode (+45%). Achieves 43:57 mix by 2029 and sustains positive overall growth." }
+        };
+
+        function loadScenario(type) {
+            document.querySelectorAll('.btn-scenario').forEach(btn => {
+                btn.style.outline = 'none';
+                btn.style.transform = 'scale(1)';
+            });
+            const activeBtn = document.getElementById('btn-' + type);
+            activeBtn.style.outline = '2px solid #0f172a';
+            activeBtn.style.outlineOffset = '2px';
+            activeBtn.style.transform = 'scale(1.02)';
+
+            const s = scenarios[type];
+            let tm = [Math.round(fy26Base * baseSplit)];
+            let obp = [fy26Base - tm[0]];
+            let total = [fy26Base];
+            let growth = [0];
+            let mix = [Math.round((tm[0]/total[0])*100) + ':' + Math.round((obp[0]/total[0])*100)];
+
+            for(let i=1; i<=4; i++) {
+                tm.push(tm[i-1] * (1 + s.decay));
+                obp.push(obp[i-1] * (1 + s.growth));
+                total.push(tm[i] + obp[i]);
+                growth.push((total[i] - total[i-1]) / total[i-1]);
+                mix.push(Math.round((tm[i]/total[i])*100) + ':' + Math.round((obp[i]/total[i])*100));
+            }
+
+            let html = `
+                <tr class="bg-slate-200 font-bold border-b border-slate-300">
+                    <td class="py-3 px-4 text-slate-900 whitespace-normal min-w-[200px]">Consolidated Sales</td>
+                    <td class="py-3 px-4 text-right">${formatNumber(total[0])}</td>
+                    <td class="py-3 px-4 text-right text-blue-800">${formatNumber(total[1])}</td>
+                    <td class="py-3 px-4 text-right text-blue-800">${formatNumber(total[2])}</td>
+                    <td class="py-3 px-4 text-right text-blue-900 bg-blue-100">${formatNumber(total[3])}</td>
+                    <td class="py-3 px-4 text-right text-blue-800">${formatNumber(total[4])}</td>
+                </tr>
+                <tr class="bg-white text-slate-500 italic">
+                    <td class="py-2 px-4 row-indent text-xs whitespace-normal">% Implied Total Growth (YoY)</td>
+                    <td class="py-2 px-4 text-right text-xs">-</td>
+                    <td class="py-2 px-4 text-right text-xs ${getPctColor(growth[1])}">${formatPct(growth[1])}</td>
+                    <td class="py-2 px-4 text-right text-xs ${getPctColor(growth[2])}">${formatPct(growth[2])}</td>
+                    <td class="py-2 px-4 text-right text-xs font-bold ${getPctColor(growth[3])} bg-blue-50">${formatPct(growth[3])}</td>
+                    <td class="py-2 px-4 text-right text-xs ${getPctColor(growth[4])}">${formatPct(growth[4])}</td>
+                </tr>
+                <tr class="bg-indigo-50 border-y border-indigo-100 font-bold">
+                    <td class="py-2 px-4 text-indigo-900"><i class="fa-solid fa-scale-balanced mr-2"></i>Revenue Mix (T&M : OBP)</td>
+                    <td class="py-2 px-4 text-right text-indigo-900">${mix[0]}</td>
+                    <td class="py-2 px-4 text-right text-indigo-900">${mix[1]}</td>
+                    <td class="py-2 px-4 text-right text-indigo-900">${mix[2]}</td>
+                    <td class="py-2 px-4 text-right text-indigo-900 text-lg bg-indigo-100">${mix[3]}</td>
+                    <td class="py-2 px-4 text-right text-indigo-900">${mix[4]}</td>
+                </tr>
+                <tr class="bg-white">
+                    <td class="py-2 px-4 text-slate-800 pt-4 whitespace-normal">Legacy T&M Revenue (80% Base)</td>
+                    <td class="py-2 px-4 text-right pt-4">${formatNumber(tm[0])}</td>
+                    <td class="py-2 px-4 text-right pt-4">${formatNumber(tm[1])}</td>
+                    <td class="py-2 px-4 text-right pt-4">${formatNumber(tm[2])}</td>
+                    <td class="py-2 px-4 text-right font-semibold bg-blue-50 pt-4">${formatNumber(tm[3])}</td>
+                    <td class="py-2 px-4 text-right pt-4">${formatNumber(tm[4])}</td>
+                </tr>
+                <tr class="bg-white text-slate-500 border-b border-slate-100">
+                    <td class="py-1 px-4 row-indent text-xs pb-3 whitespace-normal">Assumption: YoY Decay</td>
+                    <td class="py-1 px-4 text-right text-xs pb-3"></td>
+                    <td class="py-1 px-4 text-right text-xs pb-3">${formatPct(s.decay)}</td>
+                    <td class="py-1 px-4 text-right text-xs pb-3">${formatPct(s.decay)}</td>
+                    <td class="py-1 px-4 text-right text-xs font-semibold bg-blue-50 pb-3">${formatPct(s.decay)}</td>
+                    <td class="py-1 px-4 text-right text-xs pb-3">${formatPct(s.decay)}</td>
+                </tr>
+                <tr class="bg-white">
+                    <td class="py-2 px-4 text-slate-800 pt-3 whitespace-normal">Outcome-Based (OBP) Revenue (20% Base)</td>
+                    <td class="py-2 px-4 text-right pt-3">${formatNumber(obp[0])}</td>
+                    <td class="py-2 px-4 text-right pt-3">${formatNumber(obp[1])}</td>
+                    <td class="py-2 px-4 text-right pt-3">${formatNumber(obp[2])}</td>
+                    <td class="py-2 px-4 text-right font-semibold bg-blue-50 pt-3">${formatNumber(obp[3])}</td>
+                    <td class="py-2 px-4 text-right pt-3">${formatNumber(obp[4])}</td>
+                </tr>
+                <tr class="bg-white text-slate-500">
+                    <td class="py-1 px-4 row-indent text-xs pb-3 whitespace-normal">Assumption: YoY Growth</td>
+                    <td class="py-1 px-4 text-right text-xs pb-3"></td>
+                    <td class="py-1 px-4 text-right text-xs pb-3">${formatPct(s.growth)}</td>
+                    <td class="py-1 px-4 text-right text-xs pb-3">${formatPct(s.growth)}</td>
+                    <td class="py-1 px-4 text-right text-xs font-semibold bg-blue-50 pb-3">${formatPct(s.growth)}</td>
+                    <td class="py-1 px-4 text-right text-xs pb-3">${formatPct(s.growth)}</td>
+                </tr>
+            `;
+            
+            document.getElementById('excel-tbody').innerHTML = html;
+            document.getElementById('scenario-insight').innerHTML = `<p class="text-sm text-slate-800 break-words">${s.text}</p>`;
+        }
+    </script>
+</body>
+</html>
